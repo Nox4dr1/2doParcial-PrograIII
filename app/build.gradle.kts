@@ -63,6 +63,8 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
+    // ML Kit: traduce inglés → español dentro del teléfono (descarga el modelo una vez y luego funciona sin internet)
+    implementation(libs.mlkit.translate)
     testImplementation(libs.junit)
     // Pruebas de ViewModels con corrutinas (reemplaza Dispatchers.Main en la JVM)
     testImplementation(libs.kotlinx.coroutines.test)
