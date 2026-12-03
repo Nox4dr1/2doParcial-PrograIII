@@ -4,10 +4,16 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 
 /**
- * Base de datos Room `naturaleza.db` (versión 1) con sus 4 tablas.
+ * Base de datos Room `naturaleza.db` (versión 2) con sus 4 tablas.
  * Entrega un DAO por tabla.
+ *
+ * Historial de versiones:
+ * - 1: tablas iniciales (checkpoint 3).
+ * - 2: columnas de traducción al español (`nombreEs`, `subrazasEs`, `textoEs`). Ver [MIGRACION_1_2].
  */
 @Database(
     entities = [
@@ -16,7 +22,7 @@ import androidx.room.RoomDatabase
         FavoritoRazaEntity::class,
         DatoGatoEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -27,6 +33,18 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun datoGatoDao(): DatoGatoDao
 
     companion object {
+
+        /**
+         * Pasa de la versión 1 a la 2 **sin borrar nada**: solo agrega las columnas de traducción
+         * (empiezan en `NULL` y se llenan después). Así los favoritos de la persona se conservan.
+         */
+        val MIGRACION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE razas_cache ADD COLUMN nombreEs TEXT")
+                db.execSQL("ALTER TABLE razas_cache ADD COLUMN subrazasEs TEXT")
+                db.execSQL("ALTER TABLE datos_gato_cache ADD COLUMN textoEs TEXT")
+            }
+        }
 
         /**
          * La única base de datos de la app (*singleton*).
@@ -45,7 +63,10 @@ abstract class AppDatabase : RoomDatabase() {
                     context.applicationContext,
                     AppDatabase::class.java,
                     "naturaleza.db"
-                ).build().also { instancia = it }
+                )
+                    .addMigrations(MIGRACION_1_2)
+                    .build()
+                    .also { instancia = it }
             }
     }
 }

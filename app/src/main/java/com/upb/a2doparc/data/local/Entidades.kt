@@ -30,11 +30,15 @@ data class ClimaEntity(
  *
  * @property subrazas subrazas separadas por coma (por ejemplo `"boston,english,french"`), porque Room no guarda
  * listas directamente. Si la raza no tiene subrazas, es un texto vacío.
+ * @property nombreEs nombre en español; `null` mientras no se haya traducido (columna agregada en la versión 2).
+ * @property subrazasEs subrazas en español separadas por coma, en el mismo orden; `null` si falta traducir.
  */
 @Entity(tableName = "razas_cache")
 data class RazaEntity(
     @PrimaryKey val nombre: String,
-    val subrazas: String
+    val subrazas: String,
+    val nombreEs: String? = null,
+    val subrazasEs: String? = null
 )
 
 /**
@@ -51,9 +55,12 @@ data class FavoritoRazaEntity(
 
 /**
  * Tabla `datos_gato_cache`: los datos curiosos de gatos. El texto sirve de clave, así no se repite un dato.
+ *
+ * @property textoEs el dato en español; `null` mientras no se haya traducido (columna agregada en la versión 2).
  */
 @Entity(tableName = "datos_gato_cache")
 data class DatoGatoEntity(
     @PrimaryKey val texto: String,
-    val longitud: Int
+    val longitud: Int,
+    val textoEs: String? = null
 )

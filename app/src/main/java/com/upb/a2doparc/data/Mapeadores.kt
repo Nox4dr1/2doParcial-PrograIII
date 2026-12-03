@@ -68,7 +68,7 @@ fun ClimaResponseDto.aEntidad(): ClimaEntity = ClimaEntity(
 /** Convierte el mapa de razas en filas de `razas_cache`; las subrazas se unen con comas. */
 fun RazasResponseDto.aEntidades(): List<RazaEntity> =
     message.map { (nombre, subrazas) ->
-        RazaEntity(nombre = nombre, subrazas = subrazas.joinToString(SEPARADOR))
+        RazaEntity(nombre = nombre, subrazas = unirLista(subrazas))
     }
 
 /** Convierte un dato de Cat Facts en una fila de `datos_gato_cache`. */
@@ -90,8 +90,18 @@ fun ClimaEntity.aModelo(): ClimaActual = ClimaActual(
 /** Convierte una fila de `razas_cache` en una [Raza]; separa el texto de subrazas (y descarta vacíos). */
 fun RazaEntity.aModelo(): Raza = Raza(
     nombre = nombre,
-    subrazas = subrazas.split(SEPARADOR).filter { it.isNotBlank() }
+    subrazas = separarLista(subrazas),
+    nombreEs = nombreEs,
+    subrazasEs = subrazasEs?.let { separarLista(it) }
 )
 
 /** Convierte una fila de `datos_gato_cache` en un [DatoGato]. */
-fun DatoGatoEntity.aModelo(): DatoGato = DatoGato(texto = texto, longitud = longitud)
+fun DatoGatoEntity.aModelo(): DatoGato = DatoGato(texto = texto, longitud = longitud, textoEs = textoEs)
+
+// ---------- Listas guardadas como texto ----------
+
+/** Une una lista en un solo texto separado por comas (así se guarda en Room). */
+fun unirLista(lista: List<String>): String = lista.joinToString(SEPARADOR)
+
+/** Separa un texto guardado con comas y descarta los vacíos. */
+fun separarLista(texto: String): List<String> = texto.split(SEPARADOR).filter { it.isNotBlank() }

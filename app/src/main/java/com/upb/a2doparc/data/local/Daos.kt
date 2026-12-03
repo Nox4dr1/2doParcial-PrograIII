@@ -37,6 +37,18 @@ interface RazaDao {
     /** Guarda (o reemplaza) varias razas. */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertarTodas(razas: List<RazaEntity>)
+
+    /** Todas las razas guardadas, una sola vez (sin quedarse escuchando). */
+    @Query("SELECT * FROM razas_cache")
+    suspend fun obtenerTodas(): List<RazaEntity>
+
+    /** Razas a las que todavía les falta la traducción del nombre o de las subrazas. */
+    @Query("SELECT * FROM razas_cache WHERE nombreEs IS NULL OR (subrazas != '' AND subrazasEs IS NULL)")
+    suspend fun obtenerSinTraducir(): List<RazaEntity>
+
+    /** Guarda la traducción de una raza sin tocar el resto de la fila. */
+    @Query("UPDATE razas_cache SET nombreEs = :nombreEs, subrazasEs = :subrazasEs WHERE nombre = :nombre")
+    suspend fun guardarTraduccion(nombre: String, nombreEs: String, subrazasEs: String?)
 }
 
 /** Consultas a `favoritos_razas`. */
@@ -67,4 +79,16 @@ interface DatoGatoDao {
     /** Guarda (o reemplaza) varios datos. */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertarTodos(datos: List<DatoGatoEntity>)
+
+    /** Todos los datos guardados, una sola vez (sin quedarse escuchando). */
+    @Query("SELECT * FROM datos_gato_cache")
+    suspend fun obtenerTodos(): List<DatoGatoEntity>
+
+    /** Datos que todavía no tienen traducción. */
+    @Query("SELECT * FROM datos_gato_cache WHERE textoEs IS NULL")
+    suspend fun obtenerSinTraducir(): List<DatoGatoEntity>
+
+    /** Guarda la traducción de un dato sin tocar el resto de la fila. */
+    @Query("UPDATE datos_gato_cache SET textoEs = :textoEs WHERE texto = :texto")
+    suspend fun guardarTraduccion(texto: String, textoEs: String)
 }
