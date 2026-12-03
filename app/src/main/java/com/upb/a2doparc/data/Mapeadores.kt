@@ -76,14 +76,15 @@ fun DatoGatoDto.aEntidad(): DatoGatoEntity = DatoGatoEntity(texto = fact, longit
 
 // ---------- Entity → modelo (para mostrar) ----------
 
-/** Convierte la fila de `clima_cache` en un [ClimaActual]. */
+/** Convierte la fila de `clima_cache` en un [ClimaActual], incluida la hora en que se guardó. */
 fun ClimaEntity.aModelo(): ClimaActual = ClimaActual(
     hora = hora,
     temperatura = temperatura,
     humedad = humedad,
     viento = viento,
     unidadTemperatura = unidadTemperatura,
-    unidadViento = unidadViento
+    unidadViento = unidadViento,
+    guardadoEn = guardadoEn
 )
 
 /** Convierte una fila de `razas_cache` en una [Raza]; separa el texto de subrazas (y descarta vacíos). */

@@ -9,6 +9,9 @@ package com.upb.a2doparc.model
  * @property viento velocidad del viento.
  * @property unidadTemperatura unidad de la temperatura (por ejemplo `"°C"`).
  * @property unidadViento unidad del viento (por ejemplo `"km/h"`).
+ * @property guardadoEn momento en que se guardó en Room (milisegundos desde 1970), o `null` si el dato
+ * todavía no pasó por la base de datos. Sirve para saber si el clima está viejo y para mostrar
+ * «Actualizado hace X min».
  */
 data class ClimaActual(
     val hora: String,
@@ -16,5 +19,6 @@ data class ClimaActual(
     val humedad: Int,
     val viento: Double,
     val unidadTemperatura: String,
-    val unidadViento: String
+    val unidadViento: String,
+    val guardadoEn: Long? = null
 )
