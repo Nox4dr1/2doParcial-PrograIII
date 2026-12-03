@@ -10,3 +10,10 @@
 #-keepclassmembers class fqcn.of.javascript.interface.for.webview {
 #   public *;
 #}
+
+# --- Gson + DTO de data/remote ---
+# Gson lee y escribe los campos de los DTO por reflexión (usando sus nombres).
+# Si R8 los renombra o los elimina en release, el JSON ya no coincide y los campos quedan en null.
+-keep class com.upb.a2doparc.data.remote.dto.** { *; }
+# Conserva los tipos genéricos (por ejemplo Map<String, List<String>>) y las anotaciones como @SerializedName.
+-keepattributes Signature, *Annotation*
