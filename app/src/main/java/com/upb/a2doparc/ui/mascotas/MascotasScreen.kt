@@ -1,0 +1,226 @@
+package com.upb.a2doparc.ui.mascotas
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconToggleButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.SuggestionChip
+import androidx.compose.material3.Tab
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.upb.a2doparc.R
+import com.upb.a2doparc.model.DatoGato
+import com.upb.a2doparc.model.Raza
+import com.upb.a2doparc.ui.comun.IndicadorCargando
+import com.upb.a2doparc.ui.comun.MensajeError
+import com.upb.a2doparc.ui.comun.MensajeSinDatos
+import com.upb.a2doparc.ui.theme._2doParcTheme
+
+/**
+ * Pantalla Mascotas. Obtiene el [MascotasViewModel], lee su estado y se lo pasa a [MascotasContenido].
+ */
+@Composable
+fun MascotasScreen(
+    modifier: Modifier = Modifier,
+    viewModel: MascotasViewModel = viewModel()
+) {
+    val estado by viewModel.uiState.collectAsState()
+    MascotasContenido(
+        estado = estado,
+        onActualizar = viewModel::actualizar,
+        onAlternarFavorito = viewModel::alternarFavorito,
+        modifier = modifier
+    )
+}
+
+/**
+ * Pestañas Perros y Gatos. `pestana` recuerda cuál está elegida (también al girar la pantalla,
+ * gracias a `rememberSaveable`).
+ */
+@Composable
+fun MascotasContenido(
+    estado: MascotasUiState,
+    onActualizar: () -> Unit,
+    onAlternarFavorito: (Raza) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var pestana by rememberSaveable { mutableIntStateOf(0) }
+    val avisos = remember { SnackbarHostState() }
+    val hayDatos = estado.razas.isNotEmpty() || estado.datos.isNotEmpty()
+
+    // Con datos ya visibles, un error se avisa abajo (Snackbar) en vez de tapar la lista.
+    LaunchedEffect(estado.error, hayDatos) {
+        val mensaje = estado.error
+        if (mensaje != null && hayDatos) {
+            val respuesta = avisos.showSnackbar(mensaje, actionLabel = "Reintentar")
+            if (respuesta == SnackbarResult.ActionPerformed) onActualizar()
+        }
+    }
+
+    Box(modifier = modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            PrimaryTabRow(selectedTabIndex = pestana) {
+                Tab(selected = pestana == 0, onClick = { pestana = 0 }, text = { Text("🐶 Perros") })
+                Tab(selected = pestana == 1, onClick = { pestana = 1 }, text = { Text("🐱 Gatos") })
+            }
+            val listaVacia = if (pestana == 0) estado.razas.isEmpty() else estado.datos.isEmpty()
+            when {
+                !listaVacia && pestana == 0 -> ListaRazas(
+                    razas = estado.razas,
+                    favoritos = estado.favoritos,
+                    onAlternarFavorito = onAlternarFavorito
+                )
+                !listaVacia -> ListaDatosGato(datos = estado.datos)
+                estado.cargando -> IndicadorCargando()
+                estado.error != null -> MensajeError(mensaje = estado.error, onReintentar = onActualizar)
+                else -> MensajeSinDatos(onActualizar = onActualizar)
+            }
+        }
+        SnackbarHost(hostState = avisos, modifier = Modifier.align(Alignment.BottomCenter))
+    }
+}
+
+/**
+ * Lista de razas en orden alfabético con el filtro "Solo favoritas".
+ * `soloFavoritas` es un estado propio de la pantalla (no hace falta guardarlo en el ViewModel).
+ */
+@Composable
+private fun ListaRazas(
+    razas: List<Raza>,
+    favoritos: Set<String>,
+    onAlternarFavorito: (Raza) -> Unit
+) {
+    var soloFavoritas by rememberSaveable { mutableStateOf(false) }
+    val visibles = if (soloFavoritas) razas.filter { it.nombre in favoritos } else razas
+
+    LazyColumn(
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            FilterChip(
+                selected = soloFavoritas,
+                onClick = { soloFavoritas = !soloFavoritas },
+                label = { Text("Solo favoritas (${favoritos.size})") }
+            )
+        }
+        if (visibles.isEmpty()) {
+            item { Text("Todavía no marcaste razas favoritas.", style = MaterialTheme.typography.bodyLarge) }
+        }
+        items(visibles, key = { it.nombre }) { raza ->
+            TarjetaRaza(
+                raza = raza,
+                esFavorita = raza.nombre in favoritos,
+                onAlternarFavorito = { onAlternarFavorito(raza) }
+            )
+        }
+    }
+}
+
+/** Tarjeta de una raza: nombre, chips de subrazas (o "Sin subrazas") y el ❤ de favorito. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TarjetaRaza(raza: Raza, esFavorita: Boolean, onAlternarFavorito: () -> Unit) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.Top) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = raza.nombre.replaceFirstChar { it.uppercase() },
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
+                )
+                if (raza.tieneSubrazas()) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        raza.subrazas.forEach { subraza ->
+                            SuggestionChip(onClick = {}, label = { Text(subraza) })
+                        }
+                    }
+                } else {
+                    Text("Sin subrazas", style = MaterialTheme.typography.bodyLarge)
+                }
+            }
+            IconToggleButton(checked = esFavorita, onCheckedChange = { onAlternarFavorito() }) {
+                Icon(
+                    painter = painterResource(if (esFavorita) R.drawable.ic_favorito else R.drawable.ic_favorito_borde),
+                    contentDescription = if (esFavorita) "Quitar de favoritas" else "Marcar como favorita",
+                    tint = MaterialTheme.colorScheme.error
+                )
+            }
+        }
+    }
+}
+
+/** Lista de datos de gatos, en inglés tal como llegan de la API, con una nota en español. */
+@Composable
+private fun ListaDatosGato(datos: List<DatoGato>) {
+    LazyColumn(
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            Text(
+                text = "Datos en inglés, tal como los entrega Cat Facts.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        items(datos, key = { it.texto }) { dato ->
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = dato.texto,
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.padding(16.dp)
+                )
+            }
+        }
+    }
+}
+
+private val estadoEjemplo = MascotasUiState(
+    razas = listOf(
+        Raza("affenpinscher", emptyList()),
+        Raza("bulldog", listOf("boston", "english", "french"))
+    ),
+    favoritos = setOf("bulldog"),
+    datos = listOf(DatoGato("A group of cats is called a “clowder.”", 38))
+)
+
+@Preview(showBackground = true)
+@Composable
+private fun MascotasContenidoPreview() {
+    _2doParcTheme {
+        MascotasContenido(estado = estadoEjemplo, onActualizar = {}, onAlternarFavorito = {})
+    }
+}
