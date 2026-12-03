@@ -333,3 +333,30 @@ También se señalaron pequeñas diferencias entre los diagramas para decidir si
   vectores propios (`ic_favorito.xml` e `ic_favorito_borde.xml`), porque `material-icons` no viene incluido en Material 3.
   Las pantallas usan `collectAsState()`, porque `lifecycle-runtime-compose` no está en las dependencias.
 - Se compiló (`assembleDebug`) sin errores. No había emulador conectado, así que queda pendiente la prueba en un dispositivo.
+
+**Resumen del Checkpoint 3 (pasos 9 a 16), hecho a continuación con el mismo prompt:**
+
+- **Paso 9:** Room 2.8.5 (`room-runtime`, `room-ktx` y `room-compiler` con `ksp`) y el plugin KSP 2.3.5,
+  registrados en `libs.versions.toml` y en los dos `build.gradle.kts`. Se compiló primero solo con esto, para
+  confirmar que KSP 2.3.5 funciona con AGP 9.5.3 y Kotlin 2.2.10.
+- **Paso 10:** `data/local/Entidades.kt` (`clima_cache`, `razas_cache`, `favoritos_razas`, `datos_gato_cache`) y
+  `data/local/Daos.kt`: lecturas con `Flow` sin `suspend`, escrituras `suspend` y `OnConflictStrategy.REPLACE`.
+- **Paso 11:** `AppDatabase` con `naturaleza.db` versión 1 y `obtener(context)` *singleton* (`@Volatile` y `synchronized`).
+  Se usa `exportSchema = false`.
+- **Paso 12:** en `Mapeadores.kt`: `aEntidad()`, `aEntidades()` (subrazas unidas con comas) y `aModelo()` desde
+  cada Entity (separa las subrazas y descarta textos vacíos). Se mantienen los mapeadores DTO → modelo del diagrama.
+- **Paso 13:** los repositorios son *cache-first*:
+  - `observarX()` lee de Room;
+  - `actualizar()` llama a la API y guarda en Room;
+  - si la API falla, Room no se toca.
+  - Los ViewModels no llaman a la API al abrir si Room ya tiene datos.
+- **Paso 14:** `alternarFavorito` lee los favoritos actuales con `first()` e inserta o elimina en `favoritos_razas`.
+  Esa tabla nunca se borra al actualizar.
+- **Paso 15:** `ClimaViewModel` y `MascotasViewModel` pasan a ser `AndroidViewModel(application)` y crean sus
+  repositorios con `AppDatabase.obtener(application)`. `MascotasViewModel` combina razas, favoritos, datos,
+  cargando y error con `combine(...).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ...)`.
+- **Paso 16:** el README tiene la sección "Base de datos y modo sin internet" con los pasos para probar en modo avión
+  y con Database Inspector.
+- No hubo desvíos del diagrama: se respetaron las mismas clases, funciones y tablas. Las entidades y los DAO se
+  agruparon en dos archivos (`Entidades.kt` y `Daos.kt`) para que sea más fácil leerlos.
+- Se compiló (`assembleDebug`) sin errores. La verificación final en el emulador queda pendiente para la autora.

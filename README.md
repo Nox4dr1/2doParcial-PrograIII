@@ -235,6 +235,38 @@ erDiagram
 
 ---
 
+## Base de datos y modo sin internet (offline-first)
+
+La app usa **Room** (`naturaleza.db`, versión 1) como **caché**:
+
+1. **La pantalla siempre lee de Room.** Los DAO devuelven `Flow`, así que cuando una tabla cambia, la pantalla
+   se actualiza sola.
+2. **Actualizar** (o Reintentar) llama a la API mediante `llamarApi { }` y, si responde bien, **guarda en Room**
+   (`OnConflictStrategy.REPLACE`).
+3. **Si la API falla** (por ejemplo, sin internet), Room no se toca: los datos guardados **se siguen viendo** y el
+   error aparece en un aviso abajo, con el botón "Reintentar".
+4. **Al abrir la app**, si Room ya tiene datos, **no** se llama a la API.
+5. **Los favoritos** (❤) están en su propia tabla, `favoritos_razas`, y **nunca se borran** al actualizar las razas.
+
+| Capa | Clases |
+|------|--------|
+| Entidades (`data/local/Entidades.kt`) | `ClimaEntity`, `RazaEntity`, `FavoritoRazaEntity`, `DatoGatoEntity` |
+| DAO (`data/local/Daos.kt`) | `ClimaDao`, `RazaDao`, `FavoritoRazaDao`, `DatoGatoDao` (lecturas con `Flow`, escrituras con `suspend`) |
+| Base de datos (`data/local/AppDatabase.kt`) | `AppDatabase.obtener(context)`: *singleton* con `@Volatile` y `synchronized` |
+| ViewModels | `ClimaViewModel` y `MascotasViewModel` son `AndroidViewModel` (necesitan el `Context` para abrir Room) |
+
+### Cómo probar sin internet
+
+1. Con internet, abre la app y entra a **Clima** y a **Mascotas** (Perros y Gatos) para que se descarguen los datos.
+2. Marca **2 razas** con ❤.
+3. Activa el **modo avión** en el emulador o el celular.
+4. **Cierra la app por completo** (desde "Recientes") y vuelve a abrirla.
+5. Deberías ver el clima, las razas (con tus 2 favoritas todavía marcadas) y los datos de gatos.
+6. Toca **Actualizar**: aparece el aviso "No se pudo conectar. Revisa tu conexión a internet." y los datos siguen visibles.
+7. En Android Studio, **App Inspection → Database Inspector** muestra las 4 tablas de `naturaleza.db`.
+
+---
+
 ## Registro de uso de IA
 
 Todos los prompts usados y las decisiones tomadas están en **[docs/prompts.md](docs/prompts.md)**.
