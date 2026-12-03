@@ -287,3 +287,49 @@ También se señalaron pequeñas diferencias entre los diagramas para decidir si
   - `util/LlamarApi.kt`: `suspend fun <T> llamarApi(bloque)`. Devuelve `Exito` si la llamada funciona; si hay
     `IOException` o `HttpException` devuelve `Error` con un mensaje en español, y relanza `CancellationException`.
   - Se compiló sin errores. Commit: `feat: agrega Resultado y llamarApi para manejar errores de red (checkpoint 2)`.
+
+---
+
+## Prompt 8
+
+> ok continua.Cambio de ritmo por tiempo de examen:
+> - Dtodo okentro de cada checkpoint ya NO me pidas OK por cada paso. Haz todos los pasos seguidos.
+> - Al final del checkpoint compila. Si compila, haz commit y push, y recién ahí muéstrame un resumen corto.
+> - Solo detente si vas a desviarte del diagrama o si un error no se resuelve en un intento.
+> - Pantallas simples y funcionales primero. La estética, solo si sobra tiempo al final.
+> - Sigue anotando cada prompt en docs/prompts.md.
+> Continúa conlos siguientes checkpoints y preguntame solamente si es necesario
+
+**Resumen del Checkpoint 2 (pasos 3 a 8), hecho de corrido:**
+
+- **Paso 3:**
+  - DTO en `data/remote/dto/` con `@SerializedName` en todos los campos.
+  - `OpenMeteoApiService` (valores por defecto de La Paz), `DogApiService` y `CatFactsApiService`.
+  - `RetrofitClient`: un `object` con 3 URL base, un `OkHttpClient` compartido (15 s de espera y log `BODY`)
+    y `by lazy`.
+  - Regla en `rules.keep`: `-keep class com.upb.a2doparc.data.remote.dto.** { *; }` y `-keepattributes Signature, *Annotation*`.
+- **Paso 4:** modelos `ClimaActual`, `Raza` (con `tieneSubrazas()`) y `DatoGato`. En `data/Mapeadores.kt`:
+  `ClimaResponseDto.aModelo()`, `RazasResponseDto.aModelos()` (orden alfabético) y `DatoGatoDto.aModelo()`.
+- **Paso 5:** los 3 repositorios (interfaz e implementación) con las funciones del diagrama.
+  - Decisión: en este checkpoint las implementaciones guardan lo recibido **en memoria** (`MutableStateFlow`).
+    Así `observarX()` y `actualizar()` ya tienen la forma final y en el Checkpoint 3 solo se cambia la memoria por Room.
+- **Paso 6:** `ClimaViewModel` y `MascotasViewModel`.
+  - Juntan con `combine(...).stateIn(viewModelScope, WhileSubscribed(5_000), ...)` los datos del repositorio con
+    `cargando` y `error`.
+  - Al abrir solo llaman a la API si no hay datos.
+  - Tienen repositorios por defecto, así `viewModel()` los crea sin una fábrica.
+- **Paso 7:**
+  - `ui/comun/Estados.kt` (Cargando, Error + Reintentar, Sin datos).
+  - `ClimaScreen`: temperatura grande, "La Paz", hora, tarjetas de Humedad y Viento, botón Actualizar y Snackbar
+    si falla con datos ya visibles.
+  - `MascotasScreen`: pestañas Perros y Gatos; tarjetas de razas con chips de subrazas o "Sin subrazas" y ❤;
+    filtro "Solo favoritas"; datos de gatos en inglés con una nota.
+  - Cada pantalla tiene su `@Preview`.
+- **Paso 8:** `ui/navegacion/NavegacionApp.kt` con `Scaffold`, barra superior "Explorador Andino", `NavigationBar`
+  (Clima / Mascotas) y `NavHost` con rutas de texto. `MainActivity` ahora muestra `NavegacionApp()`.
+- **Tema:** paleta "Andino natural" con `dynamicColor = false` y tipografía más grande (cuerpo de 18 sp).
+  `app_name` = "Explorador Andino".
+- **Decisiones para no agregar dependencias:** los íconos de la barra inferior son emojis (☀, 🐾) y el ❤ usa dos
+  vectores propios (`ic_favorito.xml` e `ic_favorito_borde.xml`), porque `material-icons` no viene incluido en Material 3.
+  Las pantallas usan `collectAsState()`, porque `lifecycle-runtime-compose` no está en las dependencias.
+- Se compiló (`assembleDebug`) sin errores. No había emulador conectado, así que queda pendiente la prueba en un dispositivo.
