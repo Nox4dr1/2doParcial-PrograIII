@@ -360,3 +360,20 @@ También se señalaron pequeñas diferencias entre los diagramas para decidir si
 - No hubo desvíos del diagrama: se respetaron las mismas clases, funciones y tablas. Las entidades y los DAO se
   agruparon en dos archivos (`Entidades.kt` y `Daos.kt`) para que sea más fácil leerlos.
 - Se compiló (`assembleDebug`) sin errores. La verificación final en el emulador queda pendiente para la autora.
+
+---
+
+## Prompt 9
+
+> no puedo apretar play para probar
+
+**Resumen:**
+
+- Causa: Android Studio no había terminado de sincronizar Gradle (la sincronización anterior se cortó por tiempo),
+  y sin sincronizar el botón ▶ queda desactivado.
+- Se volvió a sincronizar y esta vez terminó bien. Se detectaron 2 dispositivos: un celular físico y `emulator-5554`.
+- Prueba en el emulador: se instaló el APK de depuración y se abrió la app.
+  - No hubo errores de ejecución.
+  - Open-Meteo respondió `200 OK`.
+  - La pestaña Perros muestra las razas de Dog CEO con sus chips de subrazas (por ejemplo, African → wild) y el ❤.
+- No se cambió código.
