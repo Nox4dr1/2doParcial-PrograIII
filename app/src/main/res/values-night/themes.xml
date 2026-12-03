@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- En modo oscuro la ventana arranca oscura, así no hay un destello blanco antes de que cargue Compose. -->
+    <style name="Theme._2doParc" parent="android:Theme.Material.NoActionBar" />
+</resources>
