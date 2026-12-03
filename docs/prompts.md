@@ -260,3 +260,30 @@ También se señalaron pequeñas diferencias entre los diagramas para decidir si
     funcionan en este entorno.
 - Se compiló (`assembleDebug`) sin errores. Commit:
   `build: agrega Retrofit, corrutinas, ViewModel, navegación y permiso INTERNET (checkpoint 2)`.
+
+---
+
+## Prompt 7
+
+> ok
+> Sí, usa navigation-compose 2.10.2. Es la última estable y es compatible con mi compileSdk 37 y AGP 9.5.3.
+> Ponla en libs.versions.toml con su propia referencia de versión (navigation no viene en el BOM de Compose).
+> Anota en docs/prompts.md que la versión la eligió el agente y que yo la confirmé.
+> añade el diagrama actualizado que te estoy mandando
+> Puedes seguir.
+> (se adjuntó la imagen regenerada del diagrama de clases)
+
+**Resumen y decisiones:**
+
+- **navigation-compose 2.10.2:** la versión la **eligió el agente** (la última estable) y la **confirmó la autora**.
+  Ya estaba en `libs.versions.toml` con su propia referencia, `navigationCompose = "2.10.2"`, porque Navigation no
+  viene en el BOM de Compose. No hubo que cambiar nada.
+- Se reemplazó `docs/diagrama_clases.png` por la imagen regenerada, que ya incluye los mapeadores DTO → modelo y
+  las flechas de los 3 repositorios a `LlamarApi`. Commit:
+  `docs: actualiza la imagen del diagrama de clases con los mapeadores DTO a modelo (checkpoint 1)`.
+- **Checkpoint 2 · paso 2:**
+  - `util/Resultado.kt`: `sealed class Resultado<out T>` con `Exito<T>(datos)` y `Error(mensaje)`. `Error` extiende
+    `Resultado<Nothing>`, así un mismo error sirve para cualquier tipo de dato.
+  - `util/LlamarApi.kt`: `suspend fun <T> llamarApi(bloque)`. Devuelve `Exito` si la llamada funciona; si hay
+    `IOException` o `HttpException` devuelve `Error` con un mensaje en español, y relanza `CancellationException`.
+  - Se compiló sin errores. Commit: `feat: agrega Resultado y llamarApi para manejar errores de red (checkpoint 2)`.
