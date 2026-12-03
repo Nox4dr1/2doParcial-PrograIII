@@ -1,8 +1,11 @@
 package com.upb.a2doparc.ui.navegacion
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -10,12 +13,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.upb.a2doparc.R
 import com.upb.a2doparc.ui.clima.ClimaScreen
 import com.upb.a2doparc.ui.mascotas.MascotasScreen
 
@@ -24,11 +30,11 @@ import com.upb.a2doparc.ui.mascotas.MascotasScreen
  *
  * @property ruta texto que identifica la pantalla dentro del NavHost.
  * @property etiqueta texto que se ve bajo el ícono.
- * @property icono emoji que se usa como ícono.
+ * @property icono ícono vectorial (se pinta con el color del tema).
  */
-enum class Destino(val ruta: String, val etiqueta: String, val icono: String) {
-    CLIMA("clima", "Clima", "☀"),
-    MASCOTAS("mascotas", "Mascotas", "🐾")
+enum class Destino(val ruta: String, val etiqueta: String, @param:DrawableRes val icono: Int) {
+    CLIMA("clima", "Clima", R.drawable.ic_clima),
+    MASCOTAS("mascotas", "Mascotas", R.drawable.ic_mascotas)
 }
 
 /**
@@ -43,7 +49,18 @@ fun NavegacionApp() {
     val destinoActual = entradaActual?.destination
 
     Scaffold(
-        topBar = { CenterAlignedTopAppBar(title = { Text("Explorador Andino") }) },
+        topBar = {
+            CenterAlignedTopAppBar(
+                title = {
+                    Text(
+                        "Explorador Andino",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            )
+        },
         bottomBar = {
             NavigationBar {
                 Destino.entries.forEach { destino ->
@@ -57,7 +74,7 @@ fun NavegacionApp() {
                                 restoreState = true
                             }
                         },
-                        icon = { Text(destino.icono) },
+                        icon = { Icon(painterResource(destino.icono), contentDescription = null) },
                         label = { Text(destino.etiqueta) }
                     )
                 }

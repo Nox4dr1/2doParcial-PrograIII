@@ -1,5 +1,6 @@
 package com.upb.a2doparc.ui.clima
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,12 +9,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -29,6 +32,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -115,47 +120,35 @@ private fun horaActualCadaMinuto(): Long {
     return ahora
 }
 
-/** Encabezado con la temperatura grande, tarjetas de humedad y viento, y el botón Actualizar. */
+/** Tarjeta principal con degradado, tarjetas de humedad y viento, y el botón Actualizar. */
 @Composable
 private fun ClimaDatos(clima: ClimaActual, cargando: Boolean, onActualizar: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Text("La Paz", style = MaterialTheme.typography.headlineMedium)
-        Text(
-            text = "${clima.temperatura} ${clima.unidadTemperatura}",
-            style = MaterialTheme.typography.displayLarge,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary
-        )
-        Text(
-            text = "Medido a las ${clima.hora.substringAfter('T')}",
-            style = MaterialTheme.typography.titleMedium
-        )
-        clima.guardadoEn?.let { guardadoEn ->
-            Text(
-                text = textoActualizadoHace(guardadoEn, horaActualCadaMinuto()),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
+        TarjetaPrincipal(clima)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            TarjetaDato(titulo = "💧 Humedad", valor = "${clima.humedad} %", modifier = Modifier.weight(1f))
             TarjetaDato(
-                titulo = "🌬 Viento",
+                icono = "💧",
+                titulo = "Humedad",
+                valor = "${clima.humedad} %",
+                modifier = Modifier.weight(1f)
+            )
+            TarjetaDato(
+                icono = "🌬",
+                titulo = "Viento",
                 valor = "${clima.viento} ${clima.unidadViento}",
                 modifier = Modifier.weight(1f)
             )
         }
-        Button(
+        FilledTonalButton(
             onClick = onActualizar,
             enabled = !cargando,
             modifier = Modifier
@@ -167,15 +160,79 @@ private fun ClimaDatos(clima: ClimaActual, cargando: Boolean, onActualizar: () -
     }
 }
 
-/** Tarjeta pequeña con un título y un valor grande. */
+/**
+ * Tarjeta grande con un degradado de laguna (primary) a cielo (secondary): ciudad, temperatura,
+ * hora de medición y hace cuánto se actualizó. El texto usa `onPrimary`, que contrasta con ambos colores
+ * tanto en modo claro como en oscuro.
+ */
 @Composable
-private fun TarjetaDato(titulo: String, valor: String, modifier: Modifier = Modifier) {
+private fun TarjetaPrincipal(clima: ClimaActual) {
+    val colores = MaterialTheme.colorScheme
+    val colorTexto = colores.onPrimary
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.extraLarge)
+            .background(Brush.linearGradient(listOf(colores.primary, colores.secondary)))
+            .padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text("La Paz, Bolivia", style = MaterialTheme.typography.titleLarge, color = colorTexto)
+        Text(
+            text = "Medido a las ${clima.hora.substringAfter('T')}",
+            style = MaterialTheme.typography.bodyMedium,
+            color = colorTexto.copy(alpha = 0.85f)
+        )
+        Row(verticalAlignment = Alignment.Top, modifier = Modifier.padding(vertical = 8.dp)) {
+            Text(
+                text = "${clima.temperatura}",
+                style = MaterialTheme.typography.displayLarge,
+                color = colorTexto
+            )
+            Text(
+                text = clima.unidadTemperatura,
+                style = MaterialTheme.typography.headlineMedium,
+                color = colorTexto,
+                modifier = Modifier.padding(start = 4.dp, top = 6.dp)
+            )
+        }
+        clima.guardadoEn?.let { guardadoEn ->
+            Text(
+                text = textoActualizadoHace(guardadoEn, horaActualCadaMinuto()),
+                style = MaterialTheme.typography.labelLarge,
+                color = colorTexto,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(colorTexto.copy(alpha = 0.18f))
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
+            )
+        }
+    }
+}
+
+/** Tarjeta pequeña con un ícono en círculo, un título y un valor grande. */
+@Composable
+private fun TarjetaDato(icono: String, titulo: String, valor: String, modifier: Modifier = Modifier) {
     Card(
         modifier = modifier,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
     ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(titulo, style = MaterialTheme.typography.titleMedium)
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.tertiaryContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(icono, style = MaterialTheme.typography.titleMedium)
+            }
+            Text(
+                titulo,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             Text(valor, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         }
     }
@@ -187,13 +244,22 @@ private val climaEjemplo = ClimaActual(
     humedad = 87,
     viento = 6.6,
     unidadTemperatura = "°C",
-    unidadViento = "km/h"
+    unidadViento = "km/h",
+    guardadoEn = System.currentTimeMillis() - 5 * 60_000
 )
 
 @Preview(showBackground = true)
 @Composable
 private fun ClimaContenidoPreview() {
     _2doParcTheme { ClimaContenido(estado = ClimaUiState(clima = climaEjemplo), onActualizar = {}) }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF0F1513)
+@Composable
+private fun ClimaContenidoOscuroPreview() {
+    _2doParcTheme(temaOscuro = true) {
+        ClimaContenido(estado = ClimaUiState(clima = climaEjemplo), onActualizar = {})
+    }
 }
 
 @Preview(showBackground = true)
