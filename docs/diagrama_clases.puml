@@ -1,0 +1,274 @@
+@startuml diagrama_clases
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam ranksep 45
+skinparam nodesep 25
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #1F4E79
+  ArrowColor #444444
+}
+skinparam package {
+  BorderColor #9DB4CC
+  FontColor #1F4E79
+}
+left to right direction
+title Explorador de naturaleza y clima · Diagrama de clases (MVVM + Retrofit + Room)
+
+package "ui (Vista + ViewModel)" #F3F8FC {
+  class ClimaUiState <<data>> {
+    + clima: ClimaActual?
+    + cargando: Boolean
+    + error: String?
+  }
+  class ClimaViewModel {
+    - repositorio: ClimaRepository
+    + uiState: StateFlow<ClimaUiState>
+    + actualizar()
+  }
+  class MascotasUiState <<data>> {
+    + razas: List<Raza>
+    + favoritos: Set<String>
+    + datos: List<DatoGato>
+    + cargando: Boolean
+    + error: String?
+  }
+  class MascotasViewModel {
+    - razasRepositorio: RazasRepository
+    - datosRepositorio: DatosGatoRepository
+    + uiState: StateFlow<MascotasUiState>
+    + actualizar()
+    + alternarFavorito(raza: Raza)
+  }
+}
+
+package "data / repositorios" #FFF8EC {
+  interface ClimaRepository {
+    + observarClima(): Flow<ClimaActual?>
+    + actualizar(): Resultado<Unit>
+  }
+  interface RazasRepository {
+    + observarRazas(): Flow<List<Raza>>
+    + observarFavoritos(): Flow<Set<String>>
+    + actualizar(): Resultado<Int>
+    + alternarFavorito(raza: Raza)
+  }
+  interface DatosGatoRepository {
+    + observarDatos(): Flow<List<DatoGato>>
+    + actualizar(): Resultado<Int>
+  }
+  class ClimaRepositoryImpl {
+    - api: OpenMeteoApiService
+    - dao: ClimaDao
+  }
+  class RazasRepositoryImpl {
+    - api: DogApiService
+    - razaDao: RazaDao
+    - favoritoDao: FavoritoRazaDao
+  }
+  class DatosGatoRepositoryImpl {
+    - api: CatFactsApiService
+    - dao: DatoGatoDao
+  }
+  class Mapeadores <<funciones de extensión>> {
+    + ClimaResponseDto.aModelo(): ClimaActual
+    + RazasResponseDto.aModelos(): List<Raza>
+    + DatoGatoDto.aModelo(): DatoGato
+    + ClimaResponseDto.aEntidad(): ClimaEntity
+    + ClimaEntity.aModelo(): ClimaActual
+    + RazasResponseDto.aEntidades(): List<RazaEntity>
+    + RazaEntity.aModelo(): Raza
+    + DatoGatoDto.aEntidad(): DatoGatoEntity
+    + DatoGatoEntity.aModelo(): DatoGato
+  }
+}
+
+package "model (dominio)" #EEF7EE {
+  class ClimaActual <<data>> {
+    + hora: String
+    + temperatura: Double
+    + humedad: Int
+    + viento: Double
+    + unidadTemperatura: String
+    + unidadViento: String
+  }
+  class Raza <<data>> {
+    + nombre: String
+    + subrazas: List<String>
+    + tieneSubrazas(): Boolean
+  }
+  class DatoGato <<data>> {
+    + texto: String
+    + longitud: Int
+  }
+}
+
+package "data / remote (Retrofit)" #F7F0FA {
+  class RetrofitClient <<object>> {
+    - BASE_URL_OPEN_METEO = "https://api.open-meteo.com/v1/"
+    - BASE_URL_DOG = "https://dog.ceo/api/"
+    - BASE_URL_CAT = "https://catfact.ninja/"
+    + openMeteoApi: OpenMeteoApiService
+    + dogApi: DogApiService
+    + catApi: CatFactsApiService
+  }
+  interface OpenMeteoApiService {
+    + obtenerClima(latitud, longitud, actual, zonaHoraria): ClimaResponseDto
+  }
+  interface DogApiService {
+    + obtenerRazas(): RazasResponseDto
+  }
+  interface CatFactsApiService {
+    + obtenerDatos(limite: Int): DatosGatoResponseDto
+  }
+  class ClimaResponseDto <<DTO>> {
+    + timezone: String
+    + currentUnits: UnidadesDto
+    + current: ClimaActualDto
+  }
+  class UnidadesDto <<DTO>> {
+    + temperature2m: String
+    + relativeHumidity2m: String
+    + windSpeed10m: String
+  }
+  class ClimaActualDto <<DTO>> {
+    + time: String
+    + temperature2m: Double
+    + relativeHumidity2m: Int
+    + windSpeed10m: Double
+  }
+  class RazasResponseDto <<DTO>> {
+    + message: Map<String, List<String>>
+    + status: String
+  }
+  class DatosGatoResponseDto <<DTO>> {
+    + currentPage: Int
+    + data: List<DatoGatoDto>
+    + total: Int
+  }
+  class DatoGatoDto <<DTO>> {
+    + fact: String
+    + length: Int
+  }
+}
+
+package "data / local (Room)" #FDF0F0 {
+  class AppDatabase <<@Database>> {
+    + climaDao(): ClimaDao
+    + razaDao(): RazaDao
+    + favoritoRazaDao(): FavoritoRazaDao
+    + datoGatoDao(): DatoGatoDao
+    + {static} obtener(context): AppDatabase
+  }
+  interface ClimaDao <<@Dao>> {
+    + observar(): Flow<ClimaEntity?>
+    + guardar(clima: ClimaEntity)
+  }
+  interface RazaDao <<@Dao>> {
+    + observarTodas(): Flow<List<RazaEntity>>
+    + insertarTodas(razas: List<RazaEntity>)
+  }
+  interface FavoritoRazaDao <<@Dao>> {
+    + observarNombres(): Flow<List<String>>
+    + insertar(favorito: FavoritoRazaEntity)
+    + eliminar(nombre: String)
+  }
+  interface DatoGatoDao <<@Dao>> {
+    + observarTodos(): Flow<List<DatoGatoEntity>>
+    + insertarTodos(datos: List<DatoGatoEntity>)
+  }
+  class ClimaEntity <<@Entity>> {
+    + id: Int = 1  <<PK>>
+    + hora: String
+    + temperatura: Double
+    + humedad: Int
+    + viento: Double
+    + unidadTemperatura: String
+    + unidadViento: String
+    + guardadoEn: Long
+  }
+  class RazaEntity <<@Entity>> {
+    + nombre: String  <<PK>>
+    + subrazas: String
+  }
+  class FavoritoRazaEntity <<@Entity>> {
+    + nombre: String  <<PK>>
+    + agregadoEn: Long
+  }
+  class DatoGatoEntity <<@Entity>> {
+    + texto: String  <<PK>>
+    + longitud: Int
+  }
+}
+
+package "util" #F4F4F4 {
+  abstract class "Resultado<T>" as Resultado <<sealed>>
+  class Exito <<data>> {
+    + datos: T
+  }
+  class Error <<data>> {
+    + mensaje: String
+  }
+  class LlamarApi <<función>> {
+    + llamarApi(bloque): Resultado<T>
+  }
+}
+
+' --- Vista/ViewModel ---
+ClimaViewModel --> ClimaUiState : expone
+MascotasViewModel --> MascotasUiState : expone
+ClimaViewModel --> ClimaRepository : usa
+MascotasViewModel --> RazasRepository : usa
+MascotasViewModel --> DatosGatoRepository : usa
+
+' --- Repositorios (implementan su interfaz) ---
+ClimaRepositoryImpl ..|> ClimaRepository
+RazasRepositoryImpl ..|> RazasRepository
+DatosGatoRepositoryImpl ..|> DatosGatoRepository
+
+' --- Fuentes de datos (DS) de cada repositorio ---
+ClimaRepositoryImpl --> OpenMeteoApiService : DS remota
+ClimaRepositoryImpl --> ClimaDao : DS local
+RazasRepositoryImpl --> DogApiService : DS remota
+RazasRepositoryImpl --> RazaDao : DS local
+RazasRepositoryImpl --> FavoritoRazaDao : DS local
+DatosGatoRepositoryImpl --> CatFactsApiService : DS remota
+DatosGatoRepositoryImpl --> DatoGatoDao : DS local
+
+' --- Retrofit ---
+RetrofitClient ..> OpenMeteoApiService : crea
+RetrofitClient ..> DogApiService : crea
+RetrofitClient ..> CatFactsApiService : crea
+OpenMeteoApiService ..> ClimaResponseDto
+ClimaResponseDto *-- UnidadesDto
+ClimaResponseDto *-- ClimaActualDto
+DogApiService ..> RazasResponseDto
+CatFactsApiService ..> DatosGatoResponseDto
+DatosGatoResponseDto *-- "0..*" DatoGatoDto
+
+' --- Room ---
+AppDatabase ..> ClimaDao : entrega
+AppDatabase ..> RazaDao : entrega
+AppDatabase ..> FavoritoRazaDao : entrega
+AppDatabase ..> DatoGatoDao : entrega
+ClimaDao ..> ClimaEntity
+RazaDao ..> RazaEntity
+FavoritoRazaDao ..> FavoritoRazaEntity
+DatoGatoDao ..> DatoGatoEntity
+
+' --- Modelo y util ---
+ClimaRepository ..> ClimaActual
+RazasRepository ..> Raza
+DatosGatoRepository ..> DatoGato
+Exito --|> Resultado
+Error --|> Resultado
+ClimaRepositoryImpl ..> LlamarApi
+RazasRepositoryImpl ..> LlamarApi
+DatosGatoRepositoryImpl ..> LlamarApi
+ClimaRepositoryImpl ..> Mapeadores
+DatosGatoRepositoryImpl ..> Mapeadores
+RazasRepositoryImpl ..> Mapeadores
+@enduml

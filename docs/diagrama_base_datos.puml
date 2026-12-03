@@ -1,0 +1,44 @@
+@startuml diagrama_base_datos
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #8B2E2E
+}
+hide circle
+hide methods
+left to right direction
+title Base de datos Room · naturaleza.db (versión 1)
+
+entity "clima_cache" as clima {
+  * id : INTEGER NOT NULL <<PK>>  (siempre 1)
+  --
+  hora : TEXT NOT NULL
+  temperatura : REAL NOT NULL
+  humedad : INTEGER NOT NULL
+  viento : REAL NOT NULL
+  unidadTemperatura : TEXT NOT NULL  (°C)
+  unidadViento : TEXT NOT NULL  (km/h)
+  guardadoEn : INTEGER NOT NULL
+}
+entity "razas_cache" as razas {
+  * nombre : TEXT NOT NULL <<PK>>
+  --
+  subrazas : TEXT NOT NULL  (separadas por coma)
+}
+entity "favoritos_razas" as fav {
+  * nombre : TEXT NOT NULL <<PK>>
+  --
+  agregadoEn : INTEGER NOT NULL
+}
+entity "datos_gato_cache" as gatos {
+  * texto : TEXT NOT NULL <<PK>>
+  --
+  longitud : INTEGER NOT NULL
+}
+razas ||..o| fav : "nombre (favorito de)"
+note bottom of clima : Caché: se reemplaza al actualizar\n(una sola fila con el último clima)
+note bottom of fav : Datos del usuario:\nnunca se borran al actualizar la caché
+note bottom of gatos : Caché de los 10 datos curiosos
+@enduml
