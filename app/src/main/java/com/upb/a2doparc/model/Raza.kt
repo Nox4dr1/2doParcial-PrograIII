@@ -1,0 +1,18 @@
+package com.upb.a2doparc.model
+
+/**
+ * Una raza de perro con sus subrazas.
+ *
+ * @property nombre nombre de la raza (en minúsculas, como lo da la API; por ejemplo `"bulldog"`).
+ * @property subrazas lista de subrazas (por ejemplo `["boston", "english", "french"]`); puede estar vacía.
+ */
+data class Raza(
+    val nombre: String,
+    val subrazas: List<String>
+) {
+    /**
+     * Indica si la raza tiene al menos una subraza. La pantalla lo usa para mostrar los chips
+     * o el texto "Sin subrazas".
+     */
+    fun tieneSubrazas(): Boolean = subrazas.isNotEmpty()
+}
