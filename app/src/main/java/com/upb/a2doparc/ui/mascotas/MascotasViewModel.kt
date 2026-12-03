@@ -1,11 +1,13 @@
 package com.upb.a2doparc.ui.mascotas
 
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.upb.a2doparc.data.DatosGatoRepository
 import com.upb.a2doparc.data.DatosGatoRepositoryImpl
 import com.upb.a2doparc.data.RazasRepository
 import com.upb.a2doparc.data.RazasRepositoryImpl
+import com.upb.a2doparc.data.local.AppDatabase
 import com.upb.a2doparc.data.remote.RetrofitClient
 import com.upb.a2doparc.model.Raza
 import com.upb.a2doparc.util.Resultado
@@ -18,21 +20,33 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
- * ViewModel de la pantalla Mascotas. Usa **dos** repositorios: razas de perros y datos de gatos.
+ * ViewModel de la pantalla Mascotas. Usa **dos** repositorios: razas de perros (con favoritos) y datos de gatos.
  *
- * @property razasRepositorio razas y favoritos.
- * @property datosRepositorio datos curiosos de gatos.
+ * Es un [AndroidViewModel] porque necesita el `Application` para abrir la base de datos Room.
  */
-class MascotasViewModel(
-    private val razasRepositorio: RazasRepository = RazasRepositoryImpl(RetrofitClient.dogApi),
-    private val datosRepositorio: DatosGatoRepository = DatosGatoRepositoryImpl(RetrofitClient.catApi)
-) : ViewModel() {
+class MascotasViewModel(application: Application) : AndroidViewModel(application) {
+
+    private val baseDeDatos = AppDatabase.obtener(application)
+
+    /** Razas y favoritos (API Dog CEO + tablas `razas_cache` y `favoritos_razas`). */
+    private val razasRepositorio: RazasRepository = RazasRepositoryImpl(
+        api = RetrofitClient.dogApi,
+        razaDao = baseDeDatos.razaDao(),
+        favoritoDao = baseDeDatos.favoritoRazaDao()
+    )
+
+    /** Datos de gatos (API Cat Facts + tabla `datos_gato_cache`). */
+    private val datosRepositorio: DatosGatoRepository = DatosGatoRepositoryImpl(
+        api = RetrofitClient.catApi,
+        dao = baseDeDatos.datoGatoDao()
+    )
 
     private val cargando = MutableStateFlow(false)
     private val error = MutableStateFlow<String?>(null)
 
     /**
-     * Estado de la pantalla: junta razas + favoritos + datos + cargando + error en un solo [MascotasUiState].
+     * Estado de la pantalla: combina razas + favoritos + datos (los tres desde Room) con cargando y error.
+     * Cuando Room cambia (por ejemplo, al tocar un ❤), el estado se recalcula solo.
      */
     val uiState: StateFlow<MascotasUiState> =
         combine(
@@ -56,7 +70,7 @@ class MascotasViewModel(
         )
 
     init {
-        // Al abrir: solo se llama a las APIs si falta alguna de las dos listas.
+        // Al abrir: si Room ya tiene razas y datos, NO se llama a las APIs.
         viewModelScope.launch {
             val faltanRazas = razasRepositorio.observarRazas().first().isEmpty()
             val faltanDatos = datosRepositorio.observarDatos().first().isEmpty()
@@ -64,7 +78,7 @@ class MascotasViewModel(
         }
     }
 
-    /** Pide razas y datos de gatos a sus APIs. Si alguna falla, muestra su mensaje. */
+    /** Pide razas y datos de gatos a sus APIs y los guarda en Room. Si alguna falla, muestra su mensaje. */
     fun actualizar() {
         viewModelScope.launch {
             cargando.value = true
@@ -79,7 +93,7 @@ class MascotasViewModel(
         }
     }
 
-    /** Pone o quita el ❤ de una raza. */
+    /** Pone o quita el ❤ de una raza (se guarda en la tabla `favoritos_razas`). */
     fun alternarFavorito(raza: Raza) {
         viewModelScope.launch { razasRepositorio.alternarFavorito(raza) }
     }

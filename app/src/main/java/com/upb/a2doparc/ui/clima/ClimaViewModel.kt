@@ -1,9 +1,11 @@
 package com.upb.a2doparc.ui.clima
 
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.upb.a2doparc.data.ClimaRepository
 import com.upb.a2doparc.data.ClimaRepositoryImpl
+import com.upb.a2doparc.data.local.AppDatabase
 import com.upb.a2doparc.data.remote.RetrofitClient
 import com.upb.a2doparc.util.Resultado
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,14 +19,16 @@ import kotlinx.coroutines.launch
 /**
  * ViewModel de la pantalla Clima. Prepara el [ClimaUiState] y sobrevive a los giros de pantalla.
  *
- * Solo conoce la interfaz [ClimaRepository]; no sabe nada de Retrofit.
- *
- * @property repositorio de dónde salen los datos del clima. Tiene un valor por defecto para que
- * `viewModel()` pueda crearlo sin una fábrica.
+ * Es un [AndroidViewModel] porque necesita el `Application` (un `Context`) para abrir la base de datos Room.
+ * Igual, solo guarda la interfaz [ClimaRepository]: no sabe nada de Retrofit ni de Room.
  */
-class ClimaViewModel(
-    private val repositorio: ClimaRepository = ClimaRepositoryImpl(RetrofitClient.openMeteoApi)
-) : ViewModel() {
+class ClimaViewModel(application: Application) : AndroidViewModel(application) {
+
+    /** De dónde salen los datos del clima (API + Room). */
+    private val repositorio: ClimaRepository = ClimaRepositoryImpl(
+        api = RetrofitClient.openMeteoApi,
+        dao = AppDatabase.obtener(application).climaDao()
+    )
 
     /** `true` mientras se espera la respuesta de la API. */
     private val cargando = MutableStateFlow(false)
@@ -33,7 +37,7 @@ class ClimaViewModel(
     private val error = MutableStateFlow<String?>(null)
 
     /**
-     * Estado de la pantalla. Junta (`combine`) el clima del repositorio con `cargando` y `error`:
+     * Estado de la pantalla. Junta (`combine`) el clima guardado en Room con `cargando` y `error`:
      * si cualquiera de los tres cambia, se arma un [ClimaUiState] nuevo y la pantalla se redibuja.
      */
     val uiState: StateFlow<ClimaUiState> =
@@ -46,13 +50,13 @@ class ClimaViewModel(
         )
 
     init {
-        // Al abrir: solo se llama a la API si todavía no hay un clima guardado.
+        // Al abrir: si Room ya tiene un clima guardado, NO se llama a la API.
         viewModelScope.launch {
             if (repositorio.observarClima().first() == null) actualizar()
         }
     }
 
-    /** Pide el clima a la API (botones Actualizar y Reintentar). */
+    /** Pide el clima a la API y lo guarda en Room (botones Actualizar y Reintentar). */
     fun actualizar() {
         viewModelScope.launch {
             cargando.value = true
