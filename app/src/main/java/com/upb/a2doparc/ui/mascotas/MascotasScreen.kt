@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconToggleButton
@@ -24,6 +25,7 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -54,7 +56,7 @@ import com.upb.a2doparc.ui.theme._2doParcTheme
 @Composable
 fun MascotasScreen(
     modifier: Modifier = Modifier,
-    viewModel: MascotasViewModel = viewModel()
+    viewModel: MascotasViewModel = viewModel(factory = MascotasViewModel.Factory)
 ) {
     val estado by viewModel.uiState.collectAsState()
     MascotasContenido(
@@ -67,8 +69,9 @@ fun MascotasScreen(
 
 /**
  * Pestañas Perros y Gatos. `pestana` recuerda cuál está elegida (también al girar la pantalla,
- * gracias a `rememberSaveable`).
+ * gracias a `rememberSaveable`). Deslizar hacia abajo sobre una lista la actualiza (pull-to-refresh).
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MascotasContenido(
     estado: MascotasUiState,
@@ -96,16 +99,22 @@ fun MascotasContenido(
                 Tab(selected = pestana == 1, onClick = { pestana = 1 }, text = { Text("🐱 Gatos") })
             }
             val listaVacia = if (pestana == 0) estado.razas.isEmpty() else estado.datos.isEmpty()
-            when {
-                !listaVacia && pestana == 0 -> ListaRazas(
-                    razas = estado.razas,
-                    favoritos = estado.favoritos,
-                    onAlternarFavorito = onAlternarFavorito
-                )
-                !listaVacia -> ListaDatosGato(datos = estado.datos)
-                estado.cargando -> IndicadorCargando()
-                estado.error != null -> MensajeError(mensaje = estado.error, onReintentar = onActualizar)
-                else -> MensajeSinDatos(onActualizar = onActualizar)
+            PullToRefreshBox(
+                isRefreshing = estado.cargando && !listaVacia,
+                onRefresh = onActualizar,
+                modifier = Modifier.weight(1f)
+            ) {
+                when {
+                    !listaVacia && pestana == 0 -> ListaRazas(
+                        razas = estado.razas,
+                        favoritos = estado.favoritos,
+                        onAlternarFavorito = onAlternarFavorito
+                    )
+                    !listaVacia -> ListaDatosGato(datos = estado.datos)
+                    estado.cargando -> IndicadorCargando()
+                    estado.error != null -> MensajeError(mensaje = estado.error, onReintentar = onActualizar)
+                    else -> MensajeSinDatos(onActualizar = onActualizar)
+                }
             }
         }
         SnackbarHost(hostState = avisos, modifier = Modifier.align(Alignment.BottomCenter))
