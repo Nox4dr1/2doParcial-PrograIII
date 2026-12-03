@@ -1,6 +1,8 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    // KSP: genera el código de Room (DAO y base de datos) al compilar
+    alias(libs.plugins.ksp)
 }
 
 android {
@@ -57,6 +59,10 @@ dependencies {
     implementation(libs.okhttp.logging.interceptor)
     // Corrutinas: llamadas a internet sin congelar la pantalla
     implementation(libs.kotlinx.coroutines.android)
+    // Room: base de datos local naturaleza.db (caché offline y favoritos)
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    ksp(libs.androidx.room.compiler)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
