@@ -234,3 +234,29 @@ También se señalaron pequeñas diferencias entre los diagramas para decidir si
   kotlinx-coroutines-android 1.10.2, lifecycle-viewmodel-compose 2.11.0, Room 2.8.5 y KSP 2.3.5.
 - En el paso 3 (DTOs) se agregará a `app/src/main/keepRules/rules.keep` una regla `-keep` para los DTO de
   `data/remote`, para que Gson funcione en la versión release.
+
+---
+
+## Prompt 6
+
+> 1. Sí, usa lifecycle-viewmodel-compose 2.11.1, la misma versión que lifecycle-runtime-ktx.
+>    En libs.versions.toml reutiliza la misma referencia (version.ref = "lifecycleRuntimeKtx")
+>    para que las dos queden siempre iguales.
+> 2. Deja minSdk = 24. Este proyecto no usa java.time: la hora del clima se guarda como String.
+>    No cambies nada en eso.
+> Puedes seguir con el paso 1.
+
+**Resumen de lo realizado (Checkpoint 2 · paso 1: dependencias y permiso):**
+
+- `gradle/libs.versions.toml`: se agregaron las versiones `retrofit = 2.11.0` (para retrofit y converter-gson),
+  `okhttp = 4.12.0` (logging-interceptor), `coroutines = 1.10.2` y `navigationCompose = 2.10.2`, junto con sus librerías.
+  `lifecycle-viewmodel-compose` reutiliza `version.ref = "lifecycleRuntimeKtx"` (2.11.1).
+- `app/build.gradle.kts`: se agregaron las 6 dependencias, cada una con un comentario en español.
+- `AndroidManifest.xml`: se agregó el permiso `android.permission.INTERNET`.
+- Decisiones:
+  - `minSdk` se queda en 24 y la hora del clima se guarda como `String` (no se usa `java.time`).
+  - Para navigation-compose no había una versión indicada; se usó la última estable, 2.10.2.
+  - Android Studio sugiere versiones más nuevas (Retrofit 3, OkHttp 5); se mantienen las indicadas porque ya
+    funcionan en este entorno.
+- Se compiló (`assembleDebug`) sin errores. Commit:
+  `build: agrega Retrofit, corrutinas, ViewModel, navegación y permiso INTERNET (checkpoint 2)`.

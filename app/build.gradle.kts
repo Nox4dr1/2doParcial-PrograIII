@@ -45,6 +45,18 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+
+    // MVVM: ViewModel dentro de Compose
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    // Navegación entre Clima y Mascotas (barra inferior)
+    implementation(libs.androidx.navigation.compose)
+    // Retrofit + Gson: llamar a las 3 APIs y convertir el JSON en DTO
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.converter.gson)
+    // Muestra en Logcat las peticiones y respuestas (ayuda a depurar)
+    implementation(libs.okhttp.logging.interceptor)
+    // Corrutinas: llamadas a internet sin congelar la pantalla
+    implementation(libs.kotlinx.coroutines.android)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
