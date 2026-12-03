@@ -12,6 +12,7 @@ import com.upb.a2doparc.data.RazasRepository
 import com.upb.a2doparc.data.RazasRepositoryImpl
 import com.upb.a2doparc.data.local.AppDatabase
 import com.upb.a2doparc.data.remote.RetrofitClient
+import com.upb.a2doparc.data.traduccion.TraductorMlKit
 import com.upb.a2doparc.model.Raza
 import com.upb.a2doparc.util.Resultado
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -39,24 +40,28 @@ class MascotasViewModel(
     private val cargando = MutableStateFlow(false)
     private val error = MutableStateFlow<String?>(null)
 
+    /** `true` mientras se traducen razas y datos al español. */
+    private val traduciendo = MutableStateFlow(false)
+
     /**
-     * Estado de la pantalla: combina razas + favoritos + datos (los tres desde Room) con cargando y error.
-     * Cuando Room cambia (por ejemplo, al tocar un ❤), el estado se recalcula solo.
+     * Estado de la pantalla: combina razas + favoritos + datos (los tres desde Room) con cargando, error
+     * y traduciendo. Cuando Room cambia (por ejemplo, al tocar un ❤ o al guardarse una traducción),
+     * el estado se recalcula solo.
      */
     val uiState: StateFlow<MascotasUiState> =
         combine(
             razasRepositorio.observarRazas(),
             razasRepositorio.observarFavoritos(),
             datosRepositorio.observarDatos(),
-            cargando,
-            error
-        ) { razas, favoritos, datos, estaCargando, mensajeError ->
+            combine(cargando, error, traduciendo, ::Triple)
+        ) { razas, favoritos, datos, (estaCargando, mensajeError, estaTraduciendo) ->
             MascotasUiState(
                 razas = razas,
                 favoritos = favoritos,
                 datos = datos,
                 cargando = estaCargando,
-                error = mensajeError
+                error = mensajeError,
+                traduciendo = estaTraduciendo
             )
         }.stateIn(
             scope = viewModelScope,
@@ -70,7 +75,7 @@ class MascotasViewModel(
         viewModelScope.launch {
             val faltanRazas = razasRepositorio.observarRazas().first().isEmpty()
             val faltanDatos = datosRepositorio.observarDatos().first().isEmpty()
-            if (faltanRazas || faltanDatos) actualizar()
+            if (faltanRazas || faltanDatos) actualizar() else traducir()
         }
     }
 
@@ -87,6 +92,21 @@ class MascotasViewModel(
                 .firstOrNull()
                 ?.mensaje
             cargando.value = false
+            traducir()
+        }
+    }
+
+    /**
+     * Traduce lo que falte, aparte de la carga: la lista ya se ve en inglés y cada traducción aparece
+     * en cuanto Room la guarda. La primera vez puede tardar porque ML Kit descarga su modelo.
+     */
+    private fun traducir() {
+        if (traduciendo.value) return
+        viewModelScope.launch {
+            traduciendo.value = true
+            datosRepositorio.traducirPendientes()
+            razasRepositorio.traducirPendientes()
+            traduciendo.value = false
         }
     }
 
@@ -109,11 +129,13 @@ class MascotasViewModel(
                     razasRepositorio = RazasRepositoryImpl(
                         api = RetrofitClient.dogApi,
                         razaDao = baseDeDatos.razaDao(),
-                        favoritoDao = baseDeDatos.favoritoRazaDao()
+                        favoritoDao = baseDeDatos.favoritoRazaDao(),
+                        traductor = TraductorMlKit
                     ),
                     datosRepositorio = DatosGatoRepositoryImpl(
                         api = RetrofitClient.catApi,
-                        dao = baseDeDatos.datoGatoDao()
+                        dao = baseDeDatos.datoGatoDao(),
+                        traductor = TraductorMlKit
                     )
                 )
             }

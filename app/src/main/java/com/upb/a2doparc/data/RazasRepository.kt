@@ -22,6 +22,14 @@ interface RazasRepository {
      */
     suspend fun actualizar(): Resultado<Int>
 
+    /**
+     * Traduce al español los nombres de razas y subrazas que todavía no tienen traducción y la guarda.
+     * Si el traductor no está disponible (sin modelo y sin internet), se detiene sin error.
+     *
+     * @return cuántas razas se tradujeron.
+     */
+    suspend fun traducirPendientes(): Int
+
     /** Si la raza es favorita, la quita; si no lo es, la agrega. */
     suspend fun alternarFavorito(raza: Raza)
 }
